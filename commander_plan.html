@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>指挥官备战系统 v3.1</title>
+    <style>
+        :root {
+            --bg-color: #0b0d10;
+            --card-bg: #161920;
+            --nav-bg: #1f232c;
+            --text-main: #e2e8f0;
+            --text-sub: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-gold: #f59e0b;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; 
+        }
+
+        /* === 内容可视区域 === */
+        .main-viewport {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 80px; 
+            scroll-behavior: smooth;
+        }
+
+        /* === 通用卡片样式 === */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            border: 1px solid #2d3342;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--accent-blue);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* === 模块1：今日行动 (Today) === */
+        .date-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: var(--nav-bg);
+            padding: 10px;
+            border-radius: 30px;
+        }
+
+        .nav-arrow {
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 1.2rem;
+            padding: 0 15px;
+            cursor: pointer;
+        }
+
+        .current-date-display {
+            text-align: center;
+        }
+        .current-date-display .day { font-weight: bold; font-size: 1.1rem; }
+        .current-date-display .date { font-size: 0.8rem; color: var(--text-sub); }
+
+        .phase-banner {
+            background: linear-gradient(90deg, rgba(59,130,246,0.2) 0%, rgba(59,130,246,0) 100%);
+            border-left: 4px solid var(--accent-blue);
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+        .phase-name { font-weight: bold; color: var(--accent-blue); display: block; margin-bottom: 4px;}
+        .phase-goal { font-size: 0.85rem; color: var(--text-main); }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 12px 0;
+            border-bottom: 1px solid #2d3342;
+            cursor: pointer;
+        }
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--text-sub);
+            border-radius: 6px;
+            margin-right: 12px;
+            margin-top: 2px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+        .task-item.completed .task-checkbox {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+        .task-item.completed .task-checkbox::after {
+            content: '✓'; font-size: 14px; color: white;
+        }
+        .task-item.completed .task-text {
+            text-decoration: line-through; color: var(--text-sub); opacity: 0.6;
+        }
+        .task-text { font-size: 0.95rem; line-height: 1.4; flex: 1; }
+
+        /* === 模块2：日历 (Calendar) === */
+        .calendar-header { text-align: center; margin-bottom: 15px; font-weight: bold; font-size: 1.1rem;}
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+        .cal-day-name { color: var(--text-sub); font-size: 0.8rem; margin-bottom: 5px; }
+        .cal-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            position: relative;
+            background: #1f232c;
+            cursor: pointer; /* 增加手指光标 */
+            transition: transform 0.1s, background 0.2s;
+        }
+        .cal-day:active { transform: scale(0.95); background: #2d3342; } /* 点击反馈 */
+        
+        .cal-day.today { border: 1px solid var(--text-main); }
+        .cal-day.training { color: var(--accent-blue); }
+        .cal-day.rest { color: var(--text-sub); opacity: 0.5; }
+        
+        .dot { width: 4px; height: 4px; border-radius: 50%; margin-top: 4px; }
+        .cal-day.training .dot { background-color: var(--accent-blue); }
+        .cal-day.rest .dot { background-color: var(--text-sub); }
+
+        /* === 模块3：战略 (Strategy) === */
+        .kpi-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+        .kpi-box {
+            flex: 1; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; text-align: center;
+        }
+        .kpi-box.urgent { border-bottom: 2px solid var(--accent-red); }
+        .kpi-box.challenge { border-bottom: 2px solid var(--accent-gold); }
+        .kpi-box.skill { border-bottom: 2px solid var(--accent-green); }
+        
+        .kpi-label { font-size: 0.75rem; color: var(--text-sub); display: block; }
+        .kpi-val { font-size: 1.1rem; font-weight: bold; margin: 4px 0; display: block; }
+        .kpi-target { font-size: 0.75rem; color: var(--accent-green); }
+
+        .timeline-item {
+            padding-left: 15px; border-left: 2px solid #333; margin-left: 5px; padding-bottom: 15px; position: relative;
+        }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -6px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: #555;
+        }
+        .timeline-item.active { border-left-color: var(--accent-blue); }
+        .timeline-item.active::before { background: var(--accent-blue); box-shadow: 0 0 8px var(--accent-blue); }
+        
+        .tip-box { font-size: 0.9rem; color: var(--text-sub); margin-bottom: 8px; display: flex; gap: 10px;}
+        .tip-icon { color: var(--accent-gold); }
+
+        /* === 底部导航 === */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: 60px;
+            background: var(--nav-bg);
+            border-top: 1px solid #333;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            padding-bottom: env(safe-area-inset-bottom); 
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .nav-item.active { color: var(--accent-blue); }
+        .nav-icon { font-size: 1.4rem; display: block; margin-bottom: 2px; }
+
+        /* Tab Visibility */
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- 主视窗 -->
+    <div class="main-viewport">
+        
+        <!-- Tab 1: 今日行动 -->
+        <div id="tab-today" class="tab-content active">
+            <!-- 日期导航 -->
+            <div class="date-nav">
+                <button class="nav-arrow" onclick="changeDate(-1)">‹</button>
+                <div class="current-date-display">
+                    <div class="day" id="today-day">周一</div>
+                    <div class="date" id="today-date">2025-11-09</div>
+                </div>
+                <button class="nav-arrow" onclick="changeDate(1)">›</button>
+            </div>
+
+            <!-- 阶段Banner -->
+            <div class="phase-banner" id="phase-banner">
+                <span class="phase-name" id="phase-name-display">第一阶段：枪械准备期</span>
+                <span class="phase-goal" id="phase-goal-display">目标：上肢推力稳定 & 核心基础</span>
+            </div>
+
+            <!-- 任务卡片 -->
+            <div class="card">
+                <div class="section-title">
+                    <span id="mission-type">⚔️ 力量训练</span>
+                    <button onclick="goToToday()" style="background:none; border:none; color:var(--accent-blue); font-size:0.8rem;">回到今天</button>
+                </div>
+                <div id="rest-day-msg" style="display:none; text-align:center; padding:30px; color:var(--text-sub);">
+                    <div style="font-size:2rem; margin-bottom:10px;">☕</div>
+                    <div>今日安排：休息与恢复</div>
+                    <div style="font-size:0.8rem; margin-top:5px;">保证睡眠，多吃蛋白质</div>
+                </div>
+                <div id="task-container">
+                    <!-- 任务列表JS生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: 战术日历 -->
+        <div id="tab-calendar" class="tab-content">
+            <div class="card">
+                <div class="calendar-header" id="calendar-month-title">2025年 11月</div>
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- 日历JS生成 -->
+                </div>
+                <div style="margin-top:15px; display:flex; justify-content:center; gap:20px; font-size:0.8rem; color:var(--text-sub);">
+                    <div style="display:flex; align-items:center;"><span class="dot" style="background:var(--accent-blue); margin:0 5px 0 0;"></span>训练日</div>
+                    <div style="display:flex; align-items:center;"><span class="dot" style="background:var(--text-sub); margin:0 5px 0 0;"></span>休息日</div>
+                </div>
+                <div style="text-align:center; font-size:0.75rem; color:var(--text-sub); margin-top:10px; opacity:0.7;">
+                    点击日期可查看当日任务
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: 战略大屏 -->
+        <div id="tab-strategy" class="tab-content">
+            <!-- 优先级 -->
+            <div class="card">
+                <div class="section-title">🎯 核心目标优先级</div>
+                <div class="kpi-row">
+                    <div class="kpi-box urgent">
+                        <span class="kpi-label">最急迫 (俯卧撑)</span>
+                        <span class="kpi-val">3 ➔ 16</span>
+                        <span class="kpi-target">+430%</span>
+                    </div>
+                    <div class="kpi-box challenge">
+                        <span class="kpi-label">最挑战 (800米)</span>
+                        <span class="kpi-val">4'30"</span>
+                        <span class="kpi-target">➔ 3'30"</span>
+                    </div>
+                    <div class="kpi-box skill">
+                        <span class="kpi-label">需技巧 (摸高)</span>
+                        <span class="kpi-val">32cm</span>
+                        <span class="kpi-target">➔ 36cm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 时间轴 -->
+            <div class="card">
+                <div class="section-title">📅 作战时间轴</div>
+                <div style="margin-top:15px;">
+                    <div class="timeline-item active" id="timeline-p1">
+                        <div style="font-weight:bold; color:var(--text-main);">第一阶段：枪械准备期</div>
+                        <div style="font-size:0.8rem; color:var(--text-sub);">2025.11.09 - 2026.01.02 (8周)</div>
+                        <div style="font-size:0.85rem; margin-top:5px; color:var(--accent-blue);">重点：上肢推力、核心稳定、恢复跑</div>
+                    </div>
+                    <div class="timeline-item" id="timeline-p2">
+                        <div style="font-weight:bold; color:var(--text-main);">第二阶段：体能冲刺期</div>
+                        <div style="font-size:0.8rem; color:var(--text-sub);">2026.01.03 - 2026.04.02 (13周)</div>
+                        <div style="font-size:0.85rem; margin-top:5px; color:var(--accent-blue);">重点：800米耐力、爆发力、俯卧撑突破</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 执行建议 -->
+            <div class="card">
+                <div class="section-title">💡 关键执行建议</div>
+                <div class="tip-box"><span class="tip-icon">🥗</span><div><b>隐形训练：</b>保证充足蛋白质和7-8小时睡眠是恢复的关键。</div></div>
+                <div class="tip-box"><span class="tip-icon">🧠</span><div><b>倾听身体：</b>38岁的身体需要智慧。关节痛即停，用低强度活动代替。</div></div>
+                <div class="tip-box"><span class="tip-icon">📈</span><div><b>技术至上：</b>跑步控步频(180)，俯卧撑控核心，摸高控摆臂。</div></div>
+                <div class="tip-box"><span class="tip-icon">🛡️</span><div><b>一致性：</b>按计划规律训练，比某一次练到力竭更重要。</div></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="bottom-nav">
+        <div class="nav-item active" id="nav-btn-today" onclick="switchTab('today', this)">
+            <span class="nav-icon">⚔️</span>
+            今日行动
+        </div>
+        <div class="nav-item" onclick="switchTab('calendar', this)">
+            <span class="nav-icon">📅</span>
+            战术日历
+        </div>
+        <div class="nav-item" onclick="switchTab('strategy', this)">
+            <span class="nav-icon">🛡️</span>
+            战略大屏
+        </div>
+    </div>
+
+<script>
+    // === 数据配置 ===
+    const CONFIG = {
+        phase1: {
+            start: new Date('2025-11-09'),
+            end: new Date('2026-01-02'),
+            name: "第一阶段：枪械准备期",
+            goal: "打造射击所需的稳定上身与核心，为体能打基础。",
+            trainDays: [1, 3, 5, 6] // 周一三五六
+        },
+        phase2: {
+            start: new Date('2026-01-03'),
+            end: new Date('2026-04-02'),
+            name: "第二阶段：体能冲刺期",
+            goal: "专项突破800米速度耐力、立定摸高爆发力及俯卧撑数量。",
+            trainDays: [1, 3, 5, 6]
+        }
+    };
+
+    const TASKS = {
+        phase1: {
+            1: { title: "上身力量 + 核心", items: ["关节热身 & 弹力带扩胸", "俯卧撑进阶 (4组x力竭)", "哑铃肩推 (4组x8-12次)", "哑铃划船 (4组x10-12次)", "凳上臂屈伸 (3组x力竭)", "核心三联组 (平板/侧撑/臀桥) 3轮"] },
+            3: { title: "下肢力量 + 有氧", items: ["高抬腿 & 开合跳热身", "深蹲 (4组x10-15次)", "罗马尼亚硬拉 (4组x10-12次)", "弓步蹲 (每侧3组)", "立定摸高 (5组x3次 全力)", "轻松跑 20-25分钟"] },
+            5: { title: "上身耐力 + 技巧", items: ["GTG俯卧撑法 (全天分段做)", "弹力带面拉 (3组x15次)", "哑铃弯举 (3组)", "核心循环 (转体/死虫子/鸟狗式)", "拉伸放松"] },
+            6: { title: "有氧与恢复", items: ["法特莱克跑 (25-30分钟)", "加速跑30秒 x 4-6组", "大腿/臀部/胸背深度拉伸", "泡沫轴放松"] }
+        },
+        phase2: {
+            1: { title: "800米专项突破", items: ["慢跑10分钟热身", "400米间歇跑 x 4-6组 (配速4'10'')", "冷身慢跑5-10分钟", "下肢拉伸"] },
+            3: { title: "爆发力与力量", items: ["高脚杯深蹲 (4组x6-8次)", "罗马尼亚硬拉 (4组)", "跳箱/台阶跳 (4组x5次)", "立定跳远 (4组x3次)", "核心爆发力循环"] },
+            5: { title: "上身耐力 & 模拟", items: ["标准俯卧撑极限测试 (1组)", "俯卧撑耐力组 (3组x70%极限)", "哑铃推举 & 划船 (维持力量)", "往返跑折返技巧练习"] },
+            6: { title: "综合模考 / 长距离", items: ["30-40分钟有氧跑 (或)", "月度模拟: 800米计时", "月度模拟: 立定摸高测试", "月度模拟: 俯卧撑测试"] }
+        }
+    };
+
+    // === 状态管理 ===
+    let currentDate = new Date();
+
+    // === 工具函数 ===
+    function formatDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+    
+    function getDayName(dayIdx) { return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][dayIdx]; }
+
+    function getPhase(date) {
+        if (date >= CONFIG.phase1.start && date <= CONFIG.phase1.end) return 'phase1';
+        if (date >= CONFIG.phase2.start && date <= CONFIG.phase2.end) return 'phase2';
+        return null;
+    }
+
+    // === 核心渲染逻辑 ===
+    function renderToday() {
+        const dateStr = formatDate(currentDate);
+        const dayIdx = currentDate.getDay();
+        const phaseKey = getPhase(currentDate);
+
+        document.getElementById('today-day').textContent = getDayName(dayIdx);
+        document.getElementById('today-date').textContent = dateStr;
+
+        const taskContainer = document.getElementById('task-container');
+        const restMsg = document.getElementById('rest-day-msg');
+        const missionTitle = document.getElementById('mission-type');
+        const phaseNameDisplay = document.getElementById('phase-name-display');
+        const phaseGoalDisplay = document.getElementById('phase-goal-display');
+
+        // 更新阶段Banner
+        if (phaseKey) {
+            phaseNameDisplay.textContent = CONFIG[phaseKey].name;
+            phaseGoalDisplay.textContent = CONFIG[phaseKey].goal;
+        } else {
+            phaseNameDisplay.textContent = "非备战周期";
+            phaseGoalDisplay.textContent = "请保持日常健康活动";
+        }
+
+        // 渲染任务
+        taskContainer.innerHTML = '';
+        
+        if (phaseKey && TASKS[phaseKey][dayIdx]) {
+            // 训练日
+            restMsg.style.display = 'none';
+            taskContainer.style.display = 'block';
+            const plan = TASKS[phaseKey][dayIdx];
+            missionTitle.textContent = `⚔️ ${plan.title}`;
+
+            // 读取存储
+            const saved = JSON.parse(localStorage.getItem(`cmd_v3_${dateStr}`)) || [];
+
+            plan.items.forEach((item, idx) => {
+                const div = document.createElement('div');
+                const isChecked = saved.includes(idx);
+                div.className = `task-item ${isChecked ? 'completed' : ''}`;
+                div.onclick = () => toggleTask(idx, dateStr, div);
+                div.innerHTML = `<div class="task-checkbox"></div><div class="task-text">${item}</div>`;
+                taskContainer.appendChild(div);
+            });
+
+        } else {
+            // 休息日或非周期
+            taskContainer.style.display = 'none';
+            restMsg.style.display = 'block';
+            missionTitle.textContent = "☕ 休息日";
+        }
+
+        // 更新战略页的时间轴高亮
+        document.getElementById('timeline-p1').className = `timeline-item ${phaseKey === 'phase1' ? 'active' : ''}`;
+        document.getElementById('timeline-p2').className = `timeline-item ${phaseKey === 'phase2' ? 'active' : ''}`;
+    }
+
+    function toggleTask(idx, dateKey, element) {
+        let saved = JSON.parse(localStorage.getItem(`cmd_v3_${dateKey}`)) || [];
+        if (saved.includes(idx)) {
+            saved = saved.filter(i => i !== idx);
+            element.classList.remove('completed');
+        } else {
+            saved.push(idx);
+            element.classList.add('completed');
+        }
+        localStorage.setItem(`cmd_v3_${dateKey}`, JSON.stringify(saved));
+    }
+
+    function renderCalendar() {
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        
+        document.getElementById('calendar-month-title').textContent = `${year}年 ${month + 1}月`;
+        
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const daysInMonth = lastDay.getDate();
+        const startDayOfWeek = firstDay.getDay(); // 0 is Sunday
+
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = '';
+
+        // 表头
+        ['日','一','二','三','四','五','六'].forEach(d => {
+            grid.innerHTML += `<div class="cal-day-name">${d}</div>`;
+        });
+
+        // 空白填充
+        for(let i=0; i<startDayOfWeek; i++) {
+            grid.innerHTML += `<div></div>`;
+        }
+
+        // 日期填充
+        const todayStr = formatDate(new Date());
+        
+        for(let d=1; d<=daysInMonth; d++) {
+            const checkDate = new Date(year, month, d);
+            const checkPhase = getPhase(checkDate);
+            const dayOfWeek = checkDate.getDay();
+            const isToday = formatDate(checkDate) === todayStr;
+
+            let statusClass = 'rest';
+            if (checkPhase && CONFIG[checkPhase].trainDays.includes(dayOfWeek)) {
+                statusClass = 'training';
+            }
+
+            // 增加 onclick 事件
+            grid.innerHTML += `
+                <div class="cal-day ${statusClass} ${isToday ? 'today' : ''}" onclick="selectDateFromCalendar(${year}, ${month}, ${d})">
+                    ${d}
+                    <div class="dot"></div>
+                </div>
+            `;
+        }
+    }
+
+    // === 交互逻辑 ===
+    function switchTab(tabName, navEl) {
+        // 隐藏所有Tab
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+        // 显示选中Tab
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        navEl.classList.add('active');
+
+        if (tabName === 'calendar') renderCalendar();
+    }
+
+    function changeDate(offset) {
+        currentDate.setDate(currentDate.getDate() + offset);
+        renderToday();
+    }
+
+    function goToToday() {
+        currentDate = new Date();
+        renderToday();
+    }
+    
+    // 新增：从日历选择日期
+    function selectDateFromCalendar(y, m, d) {
+        currentDate = new Date(y, m, d); // 更新全局日期
+        renderToday(); // 更新数据
+        // 切换Tab到今日行动
+        const todayNavBtn = document.getElementById('nav-btn-today');
+        switchTab('today', todayNavBtn);
+    }
+
+    // 初始化
+    renderToday();
+
+</script>
+</body>
+</html>
